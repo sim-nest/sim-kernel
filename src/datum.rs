@@ -1,3 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 //! The [`Datum`] contract: the content-addressable data form of the substrate.
 //!
 //! The kernel defines the datum shape and its content-hash algorithm
@@ -397,10 +402,10 @@ fn sha256(input: &[u8]) -> [u8; 32] {
     }
     message.extend_from_slice(&bit_len.to_be_bytes());
 
-    for chunk in message.chunks_exact(64) {
+    for chunk in message.as_chunks::<64>().0 {
         let mut w = [0_u32; 64];
-        for (word, bytes) in w.iter_mut().take(16).zip(chunk.chunks_exact(4)) {
-            *word = u32::from_be_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
+        for (word, bytes) in w.iter_mut().take(16).zip(chunk.as_chunks::<4>().0) {
+            *word = u32::from_be_bytes(*bytes);
         }
         for i in 16..64 {
             let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
@@ -445,7 +450,7 @@ fn sha256(input: &[u8]) -> [u8; 32] {
     }
 
     let mut out = [0_u8; 32];
-    for (slot, word) in out.chunks_exact_mut(4).zip(h) {
+    for (slot, word) in out.as_chunks_mut::<4>().0.iter_mut().zip(h) {
         slot.copy_from_slice(&word.to_be_bytes());
     }
     out
